@@ -166,6 +166,15 @@ describe("the token", () => {
   })
 })
 
+describe("the request line", () => {
+  test("an address that cannot be read is refused instead of stopping the server", () => {
+    // A request line such as `GET http://[ HTTP/1.1` gets this far: the host header is right.
+    const verdict = checkRequest(facts({ url: "http://[" }), TOKEN)
+
+    expect(verdict).toMatchObject({ kind: "reject", status: 400 })
+  })
+})
+
 describe("writes", () => {
   test("a write from Studio's own page passes", () => {
     expect(checkRequest(write(), TOKEN)).toEqual({ kind: "pass" })

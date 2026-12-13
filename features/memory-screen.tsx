@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
-import { useLeaveWarning } from "@/hooks/use-drafts"
+import { useDraft, useLeaveWarning } from "@/hooks/use-drafts"
 import { isStillAt, usePlace } from "@/hooks/use-place"
 import { useShortcut } from "@/hooks/use-shortcut"
 import {
@@ -58,6 +58,15 @@ export function MemoryScreen({ path }: { path: string }) {
   const counts = rows.searching
     ? rows.counts
     : spaces?.find((space) => space.name === place.namespace)
+
+  // A memory shown only because it came first in the list stays once the person edits it, even
+  // when a refresh puts another memory first. A phone shows no memory until one is picked.
+  const editing = useDraft(shown ?? "") !== undefined
+  useEffect(() => {
+    if (!editing || place.id !== null || shown === null) return
+    if (isWide() && isStillAt(asked))
+      go({ ...place, id: shown }, { replace: true })
+  })
 
   // An archived or deleted memory gives way to its neighbour; on a phone, leaving it is its Back.
   // Someone who moved on while the write ran stays where they went. The keyboard, left on a

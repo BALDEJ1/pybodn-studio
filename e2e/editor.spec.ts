@@ -5,7 +5,13 @@ import path from "node:path"
 import { expect, test, type Page } from "@playwright/test"
 
 import { memoryPane, memoryText, openNamespace, rows } from "./pages"
-import { changeElsewhere, seed, startStudio, type Studio } from "./studio"
+import {
+  addElsewhere,
+  changeElsewhere,
+  seed,
+  startStudio,
+  type Studio,
+} from "./studio"
 
 let folder: string
 let db: string
@@ -85,6 +91,25 @@ test("a memory another program changed during the edits: keep mine saves over it
 })
 
 /** Opens the memory whose row starts with `text`. */
+test("the first memory, shown without a pick, stays in the editor once it is edited, though a newer one comes first", async ({
+  page,
+}) => {
+  await page.goto(studio.link)
+  await openNamespace(page, "user:alice")
+  await expect(memoryText(page)).toHaveValue("Has a dog named Miso")
+  await memoryText(page).fill("Has a dog named Miso, a shiba")
+
+  // Another program adds a memory, which the next refresh puts first in the list.
+  addElsewhere(db, "user:alice", { content: "Started running on weekends" })
+  await expect(rows(page).first()).toContainText("Started running on weekends")
+
+  // The edits stay in view, and typing goes on where it was.
+  await page.keyboard.type(" puppy")
+  await expect(memoryText(page)).toHaveValue(
+    "Has a dog named Miso, a shiba puppy"
+  )
+})
+
 async function pick(page: Page, text: string) {
   await rows(page).filter({ hasText: text }).click()
   await expect(memoryText(page)).toHaveValue(new RegExp(`^${text}`))
