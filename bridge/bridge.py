@@ -306,8 +306,12 @@ def hello(environ: Mapping[str, str]) -> tuple[dict[str, Any], Bridge | None]:
     greeting["path"] = path
     # Opening a missing path would make a new empty file, and a typo would look like an empty
     # memory. An empty file is refused for the same reason.
-    if not os.path.isfile(path) or os.path.getsize(path) == 0:
-        return _refusal(greeting, "no_file", f"there is no memory file at {path}")
+    if not os.path.exists(path):
+        return _refusal(greeting, "no_file", f"there is no file at {path}")
+    if not os.path.isfile(path):
+        return _refusal(greeting, "no_file", f"{path} is not a file")
+    if os.path.getsize(path) == 0:
+        return _refusal(greeting, "no_file", f"{path} is empty")
     try:
         bridge = Bridge(path)
     except StorageError as error:

@@ -22,9 +22,9 @@ export const ADVICE: Record<SetupCode, Advice> = {
     needsRestart: true,
   },
   no_file: {
-    title: "There is no memory file at this path",
-    fix: "Studio opens only a file that already exists. Check the path in PYBODN_DB.",
-    showReason: false,
+    title: "This path is not a memory file",
+    fix: "Studio opens only a memory file that already exists and is not empty. Check the path in PYBODN_DB.",
+    showReason: true,
     needsRestart: false,
   },
   no_runner: {
