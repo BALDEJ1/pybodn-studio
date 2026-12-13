@@ -75,6 +75,8 @@ class Bridge:
         self._timeout = timeout
         self._open: Opener = open_engine or _open_sqlite
         self.engine = self._open(path, timeout)
+        # Set while the engine is closed and opening the file again has not worked yet.
+        self._reopening = False
 
     @classmethod
     def open(cls, path: str, *, timeout: float = TIMEOUT) -> Bridge:
@@ -96,6 +98,8 @@ class Bridge:
         return {"id": request_id, "ok": True, "result": result}
 
     def _run(self, method: Method, params: Mapping[str, Any]) -> Any:
+        if self._reopening:
+            self._reopen()
         try:
             return method(self, params)
         except StorageError as error:
@@ -103,9 +107,15 @@ class Bridge:
                 raise
         # A newer pybodn changed the file. The library checks this before it writes anything,
         # so opening the file again and repeating the call is safe.
-        self.engine.close()
-        self.engine = self._open(self.path, self._timeout)
+        self._reopen()
         return method(self, params)
+
+    def _reopen(self) -> None:
+        """Open the file again. If that fails, each later call tries again and says why."""
+        self.engine.close()
+        self._reopening = True
+        self.engine = self._open(self.path, self._timeout)
+        self._reopening = False
 
 
 def status_of(record: MemoryRecord, now: datetime) -> str:

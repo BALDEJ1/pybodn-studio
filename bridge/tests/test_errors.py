@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 from pybodn import MemoryEngine
-from pybodn.errors import ConfigurationError, StorageError
+from pybodn.errors import ConfigurationError, EngineClosedError, StorageError
 
 from bridge import Bridge
 from tests.conftest import call, fail
@@ -41,6 +41,8 @@ class Raising:
         self.closed = True
 
     def _raise(self) -> None:
+        if self.closed:
+            raise EngineClosedError("the engine is closed")
         if self.errors:
             raise self.errors.pop(0)
 
@@ -121,6 +123,44 @@ def test_after_an_upgrade_elsewhere_the_bridge_reopens_and_answers(db: Path) -> 
     assert result == {"namespaces": [], "expired": 0}
     assert stale.closed
     bridge.close()
+
+
+def test_a_reopen_that_fails_says_why_and_is_tried_again_on_the_next_call(db: Path) -> None:
+    # Arrange: the file was upgraded elsewhere, and the first try to open it again finds it busy
+    busy = StorageError("another connection kept the file busy for longer than 0.2 s")
+    engines: list[Any] = [Raising([UPGRADED]), busy, MemoryEngine.sqlite(db)]
+
+    def open_next(path: str, timeout: float) -> Any:
+        engine = engines.pop(0)
+        if isinstance(engine, BaseException):
+            raise engine
+        return engine
+
+    bridge = Bridge(str(db), timeout=0.2, open_engine=open_next)
+
+    # Act
+    first = fail(bridge, "overview")
+    second = call(bridge, "overview")
+
+    # Assert
+    assert first["code"] == "busy"
+    assert second == {"namespaces": [], "expired": 0}
+    bridge.close()
+
+
+def test_a_busy_file_is_known_by_its_extended_sqlite_code_alone(db: Path) -> None:
+    # Arrange: SQLite reports the lock with an extended code and no words about a busy file
+    cause = sqlite3.OperationalError("database is locked")
+    cause.sqlite_errorcode = sqlite3.SQLITE_BUSY_SNAPSHOT
+    error = StorageError("the database failed")
+    error.__cause__ = cause
+    bridge = Bridge(str(db), timeout=0.2, open_engine=opener(Raising([error])))
+
+    # Act
+    answer = fail(bridge, "overview")
+
+    # Assert
+    assert answer["code"] == "busy"
 
 
 def test_a_file_upgraded_past_this_pybodn_needs_a_newer_one(bridge: Bridge, db: Path) -> None:
