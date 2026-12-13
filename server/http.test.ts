@@ -6,6 +6,7 @@ import {
   type ServerResponse,
 } from "node:http"
 import { connect, type Socket } from "node:net"
+import { PassThrough } from "node:stream"
 import { afterEach, describe, expect, test } from "vitest"
 
 import { COOKIE_NAME } from "./guard.ts"
@@ -232,5 +233,24 @@ describe("WebSocket upgrades", () => {
 
     expect(answer).toMatch(/^HTTP\/1\.1 40[13] /)
     expect(upgraded).toEqual([])
+  })
+  test("a connection lost while an upgrade is refused leaves the server running", async () => {
+    // Arrange: an upgrade with no cookie, on a socket that breaks as the refusal is written
+    const { port, server } = await startStudio()
+    const socket = new PassThrough()
+    const req = {
+      method: "GET",
+      url: "/_next/hmr",
+      headers: { host: `127.0.0.1:${port}`, upgrade: "websocket" },
+      socket: { localPort: port },
+    }
+    server.emit("upgrade", req, socket, Buffer.alloc(0))
+
+    // Act: with no listener, Node would throw this error and end the process
+    const breakSocket = () => socket.emit("error", new Error("write EPIPE"))
+
+    // Assert
+    expect(breakSocket).not.toThrow()
+    expect(socket.destroyed).toBe(true)
   })
 })
