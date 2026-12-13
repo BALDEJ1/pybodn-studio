@@ -395,8 +395,12 @@ wheels = [
 
 [[package]]
 name = "pybodn"
-version = "1.1.0"
-source = { git = "https://github.com/BALDEJ1/pybodn?rev=2f5120c3ae3f572a9b70098132b362dfa2ccfb59#2f5120c3ae3f572a9b70098132b362dfa2ccfb59" }
+version = "1.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/51/f5/0a6092a07fb2ced3e033f12b7d00d432e9ea9972c842c3f061c4af0b3d73/pybodn-1.2.0.tar.gz", hash = "sha256:9c2896348fdbcf4ddf309f25de93efffa871de82e3dfc86665aa873f86936bc0", size = 72963, upload-time = "2026-12-13T09:08:58.953Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/07/ea/57e143756e76a7af60547b4583ba63ca0c8800811f9b5b350f0da9497234/pybodn-1.2.0-py3-none-any.whl", hash = "sha256:e0cb981518f1d3100beb0bcf97208ac0a56cfd66d5aa9c5001ad8d23e715d415", size = 67697, upload-time = "2026-12-13T09:08:57.561Z" },
+]
 
 [[package]]
 name = "pybodn-studio-bridge"
@@ -415,7 +419,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "pybodn", git = "https://github.com/BALDEJ1/pybodn?rev=2f5120c3ae3f572a9b70098132b362dfa2ccfb59" }]
+requires-dist = [{ name = "pybodn", specifier = ">=1.2,<2" }]
 
 [package.metadata.requires-dev]
 dev = [

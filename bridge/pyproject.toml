@@ -4,9 +4,9 @@
 name = "pybodn-studio-bridge"
 version = "0.0.0"
 requires-python = ">=3.12"
-# Until pybodn 1.2.0 is on PyPI, the commit that adds MemoryEngine.namespaces().
+# 1.2 adds MemoryEngine.namespaces(), which the bridge needs.
 dependencies = [
-    "pybodn @ git+https://github.com/BALDEJ1/pybodn@2f5120c3ae3f572a9b70098132b362dfa2ccfb59",
+    "pybodn>=1.2,<2",
 ]
 
 [dependency-groups]
