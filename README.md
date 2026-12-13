@@ -1,13 +1,14 @@
 # PyBodn Studio
 
-A local web screen for the memory file of [pybodn](https://github.com/BALDEJ1/pybodn). It shows
+A local web app for the memory file of [pybodn](https://github.com/BALDEJ1/pybodn). It shows
 the namespaces in the file and their memories, and lets you search, edit, add, archive, restore
 and delete them. It can also delete expired memories and erase deleted data from the file.
 
 ![Studio with a memory open in the editor](docs/screenshot.png)
 
-Studio is a small open-source app that you clone, fork or copy. It is not published to npm or
-PyPI. It runs on your computer for one person, and it is not a service for a team or a server.
+Studio is a small open-source app that you run from a copy of this repository. It is not
+published to npm or PyPI. It runs on your computer for one person, and it is not a service for a
+team or a server.
 
 Search in Studio is by words only. Search by meaning needs the embedding model of your
 application, and Studio does not have it.
@@ -45,7 +46,8 @@ To try Studio on sample memories, make a demo file:
 npm run seed
 ```
 
-It writes `demo.db` and never touches a file that is already there. Then start Studio on it:
+It writes `demo.db`. If that file is already there, it stops and leaves the file as it is. Then
+start Studio on it:
 
 ```bash
 PYBODN_DB=demo.db npm run dev
@@ -53,13 +55,13 @@ PYBODN_DB=demo.db npm run dev
 
 ## Your application and the file
 
-Studio and your application can use the file at the same time. Studio refreshes the list every
-5 seconds. If your application changes a memory while you edit it, Studio says so and lets you
-load the new version or keep your edits.
+Studio and your application can use the file at the same time. While Studio is on screen, it
+reads the file again every 5 seconds. If your application changes a memory while you edit it,
+Studio says so and lets you load the new version or keep your edits.
 
-Studio uses pybodn 1.2 or later, before 2.0. Opening a file is also a write: pybodn may bring an
-older file up to its own format. If your application uses an older pybodn than Studio, upgrade
-the application first.
+Studio uses pybodn 1.2 or later. Opening a file is also a write: pybodn may bring an older file
+up to its own format. If your application uses an older pybodn than Studio, upgrade the
+application first.
 
 When you change the text of a memory, pybodn drops its vector, because Studio has no model to
 make a new one. The memory then does not turn up in search by meaning until your application
@@ -70,10 +72,10 @@ While it runs, the writes of your application wait, and fail if it outlasts thei
 
 ## The Python side
 
-Studio reads and writes the memory file only through pybodn itself, so the file stays as pybodn
-expects it. A small Python program, `bridge/bridge.py`, runs pybodn and answers Studio over its
-standard input and output. uv installs Python and pybodn for it the first time, at the versions
-fixed in `bridge/uv.lock`.
+The code of Studio never opens the memory file: every read and write goes through pybodn. A small
+Python program, `bridge/bridge.py`, runs pybodn and answers Studio over its standard input and
+output. uv installs Python and pybodn for it the first time, at the versions fixed in
+`bridge/uv.lock`.
 
 To use a Python of your own that already has pybodn 1.2 or later, set `PYBODN_PYTHON` to it.
 Studio runs that program, so set it only to a Python you trust. The bridge gets only the variables
@@ -99,7 +101,7 @@ that way. Do not put Studio on a server or open its port to a network.
 
 ## Change it
 
-Fork the repository or copy the folder, and change what you need. The code is in these folders:
+To change Studio, fork the repository. The code is in these folders:
 
 - `server` holds the local server with its checks, and the client that talks to the bridge.
 - `bridge` holds the Python side and its tests.
