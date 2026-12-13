@@ -59,6 +59,9 @@ test("the list is one Tab stop, and the arrows, Home and End move along it with 
 
   // Tab leaves the list at once, and coming back lands on the memory shown.
   await rows(page).nth(2).click()
+  // The memory of the row clicked must be in place first: until it is, Tab could land in the
+  // one before it, which then goes away.
+  await expectShown(page, 2)
   await page.keyboard.press("Tab")
   await expect(page.locator("[data-row]:focus")).toHaveCount(0)
   await page.keyboard.press("Shift+Tab")
