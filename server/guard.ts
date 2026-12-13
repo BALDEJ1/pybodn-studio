@@ -46,6 +46,7 @@ const FOREIGN_PAGE = reject(
   403,
   "Studio accepts changes only from its own page."
 )
+const BAD_ADDRESS = reject(400, "The address of the request is not valid.")
 const NOT_JSON = reject(415, "Send the body as JSON.")
 const UNKNOWN_LENGTH = reject(411, "Send the body with its length.")
 const TOO_LARGE = reject(413, "The request is too large.")
@@ -55,6 +56,8 @@ export function checkRequest(facts: RequestFacts, token: string): Verdict {
   if (host === null) return FOREIGN_HOST
   if (facts.method === "OPTIONS") return FOREIGN_PAGE
 
+  // A request line such as `GET http://[` cannot be read as an address.
+  if (!URL.canParse(facts.url, `http://${host}`)) return BAD_ADDRESS
   const address = new URL(facts.url, `http://${host}`)
   if (READS.has(facts.method) && address.searchParams.has("token")) {
     return signIn(address, token)

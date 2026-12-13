@@ -35,9 +35,16 @@ export type StudioServerOptions = {
 
 export function createStudioServer(options: StudioServerOptions): Server {
   const server = createServer((req, res) => {
-    void answer(req, res, options)
+    answer(req, res, options).catch((error: unknown) => {
+      // An answer that fails before Next.js must not end Studio.
+      console.error("Studio could not answer", req.method, req.url, error)
+      res.destroy()
+    })
   })
   server.on("upgrade", (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+    // Node leaves a socket handed over for an upgrade with no listener for its errors, so a
+    // connection that breaks while it is answered would end Studio.
+    socket.on("error", () => socket.destroy())
     const verdict = checkUpgrade(factsOf(req), options.token)
     if (verdict.kind === "pass") {
       options.upgrades.emit("upgrade", req, socket, head)

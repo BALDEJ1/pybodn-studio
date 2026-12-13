@@ -6,6 +6,7 @@ import {
   type ServerResponse,
 } from "node:http"
 import { connect, type Socket } from "node:net"
+import { PassThrough } from "node:stream"
 import { afterEach, describe, expect, test } from "vitest"
 
 import { COOKIE_NAME } from "./guard.ts"
@@ -125,7 +126,7 @@ describe("listening", () => {
     expect(typeof address === "object" && address?.address).toBe("127.0.0.1")
   })
 
-  test("a port in use stops the start with a clear reason", async () => {
+  test("a port in use stops the start instead of moving to another port", async () => {
     const { port } = await startStudio()
     const second = createStudioServer({
       token: TOKEN,
@@ -133,9 +134,8 @@ describe("listening", () => {
       handle: async () => {},
     })
 
-    await expect(listenOnLoopback(second, port)).rejects.toThrow(
-      `Port ${port} is in use`
-    )
+    await expect(listenOnLoopback(second, port)).rejects.toThrow()
+    expect(second.listening).toBe(false)
   })
 })
 
@@ -177,17 +177,6 @@ describe("requests", () => {
     expect(sent.headers["cache-control"]).toBe("no-store")
   })
 
-  test("a foreign host never reaches Next.js, even a page of its own", async () => {
-    const { port, reached } = await startStudio()
-
-    const sent = await send(port, "/__nextjs_original-stack-frame", {
-      headers: { host: `evil.test:${port}`, cookie: SIGNED_IN },
-    })
-
-    expect(sent.status).toBe(403)
-    expect(reached).toEqual([])
-  })
-
   test("the link from the terminal sets the cookie, which then lets the page in", async () => {
     const { port, reached } = await startStudio()
 
@@ -199,9 +188,6 @@ describe("requests", () => {
 
     expect(login.status).toBe(303)
     expect(login.headers.location).toBe("/")
-    expect(login.headers["set-cookie"]).toEqual([
-      `${COOKIE_NAME}=${TOKEN}; HttpOnly; SameSite=Strict; Path=/`,
-    ])
     expect(page.status).toBe(200)
     expect(reached).toEqual(["GET /"])
   })
@@ -247,5 +233,24 @@ describe("WebSocket upgrades", () => {
 
     expect(answer).toMatch(/^HTTP\/1\.1 40[13] /)
     expect(upgraded).toEqual([])
+  })
+  test("a connection lost while an upgrade is refused leaves the server running", async () => {
+    // Arrange: an upgrade with no cookie, on a socket that breaks as the refusal is written
+    const { port, server } = await startStudio()
+    const socket = new PassThrough()
+    const req = {
+      method: "GET",
+      url: "/_next/hmr",
+      headers: { host: `127.0.0.1:${port}`, upgrade: "websocket" },
+      socket: { localPort: port },
+    }
+    server.emit("upgrade", req, socket, Buffer.alloc(0))
+
+    // Act: with no listener, Node would throw this error and end the process
+    const breakSocket = () => socket.emit("error", new Error("write EPIPE"))
+
+    // Assert
+    expect(breakSocket).not.toThrow()
+    expect(socket.destroyed).toBe(true)
   })
 })

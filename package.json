@@ -1,6 +1,6 @@
 {
   "name": "pybodn-studio",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "A local web screen for the memory file of pybodn",
   "license": "MIT",
@@ -12,25 +12,31 @@
     "dev": "node server.ts",
     "build": "next build",
     "start": "node server.ts --production",
+    "seed": "uv run --project bridge --locked --no-dev --no-config python -I bridge/seed.py demo.db",
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@tanstack/react-query": "^5.107.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.79.0",
     "next": "16.4.6",
     "next-themes": "^0.4.6",
     "react": "19.3.1",
+    "react-day-picker": "^10.0.2",
     "react-dom": "19.3.1",
     "shadcn": "^4.23.0",
-    "tw-animate-css": "^1.4.0"
+    "tw-animate-css": "^1.4.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^22.20.5",
     "@types/react": "^19",
